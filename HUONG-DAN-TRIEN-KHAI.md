@@ -93,6 +93,8 @@ Ngân hàng câu hỏi demo ban đầu trống: đăng nhập `admin@demo.test` 
 
 Câu hỏi **không** nằm trên GitHub. Repo chỉ chứa code; người dùng đăng nhập xong thì app tải câu hỏi từ Firestore (nạp ở mục 2, bước 4). Nạp ở `localhost` hay ở trang GitHub đều vào cùng một kho, nạp một lần là cả hai nơi đều có.
 
+**Đang chạy (09/12/2026):** repo `ttk142keith/on-tap-chung-chi` (Public), web tại <https://ttk142keith.github.io/on-tap-chung-chi/>. Thư mục `Online-login-version` trên máy đã nối git với repo này (nhánh `main`): sửa xong thì commit rồi `git push`, web tự cập nhật. Các bước 1–4 dưới đây đã làm; bước 5 (Authorized domains) do admin Firebase tự làm.
+
 1. Trên github.com: **New repository**, đặt tên, ví dụ `on-tap-chung-chi`. Gói GitHub miễn phí chỉ bật Pages cho repo **Public**: ai cũng xem được code, nhưng không xem được câu hỏi hay dữ liệu người dùng, vì những thứ đó nằm trên Firestore và được `firestore.rules` bảo vệ.
 2. Trong repo vừa tạo, bấm **uploading an existing file** (hoặc **Add file → Upload files**). Mở thư mục `Online-login-version`, chọn **tất cả** bên trong (`.github`, `tools`, `web` và các file lẻ), kéo thả vào trang, rồi bấm **Commit changes**.
    - Không kéo file `index.html` bản cũ hay bất kỳ bản sao câu hỏi nào vào. Bước kiểm tra tự động sẽ dừng, không đưa lên mạng, nếu trong `web/` có file lớn hơn 1 MB.
