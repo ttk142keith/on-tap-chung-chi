@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" id="metaTheme" content="#103b28">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23103b28'/%3E%3Cpath d='M11 7v18M21 5v16' stroke='%23a1eeb6' stroke-width='2'/%3E%3Crect x='8' y='11' width='6' height='9' fill='%23a1eeb6'/%3E%3Crect x='18' y='8' width='6' height='9' fill='%23d4b5ff'/%3E%3C/svg%3E">
+<title>Ôn tập Chứng chỉ Chứng khoán</title>
+<meta name="description" content="Học Chứng chỉ Chứng khoán cùng TTK">
+<script>
+/* Áp giao diện sáng/tối trước khi vẽ để không bị chớp trắng (cùng khoá với app cũ) */
+(function(){
+  var t=null;try{t=localStorage.getItem('cccm_theme');}catch(e){}
+  if(t!=='light'&&t!=='dark')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';
+  document.documentElement.setAttribute('data-theme',t);
+  var m=document.getElementById('metaTheme');if(m)m.content='#103b28';
+})();
+</script>
+<link rel="stylesheet" href="css/app.css">
+<script type="module" src="js/auth-gate.js"></script>
+</head>
+<body>
+<header class="site-bar"><div class="site-bar-in">
+  <a class="wordmark" href="./" aria-label="Học viện TTK — trang chính">Học viện<span> TTK</span></a>
+  <div class="bar-actions" id="barActions"><button class="bar-btn" type="button" data-theme-btn aria-label="Đổi giao diện sáng/tối"></button></div>
+</div></header>
+
+<!-- Cổng đăng nhập: đăng nhập → xác minh email → khai báo → chờ duyệt (do js/auth-gate.js vẽ) -->
+<main id="gate" class="gate" aria-live="polite">
+  <div class="gate-card">
+    <div class="loading"><div class="spinner" aria-hidden="true"></div>Đang tải…</div>
+    <noscript><p>Trình duyệt đang tắt JavaScript — hãy bật lên để dùng ứng dụng.</p></noscript>
+  </div>
+</main>
+
+<!-- App (chỉ hiện khi tài khoản đang hoạt động và còn hạn) -->
+<div id="app" hidden></div>
+</body>
+</html>

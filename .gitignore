@@ -1,0 +1,7 @@
+# Không đưa lên GitHub
+web/_local/
+.claude/
+.firebase/
+node_modules/
+desktop.ini
+Thumbs.db

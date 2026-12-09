@@ -1,0 +1,51 @@
+# Tự đưa thư mục web/ lên GitHub Pages mỗi khi nhánh main có thay đổi (xem HUONG-DAN-TRIEN-KHAI.md mục 3b).
+# Bật một lần: repo → Settings → Pages → Build and deployment → Source: "GitHub Actions".
+# Câu hỏi KHÔNG nằm trong repo: app tải từ Firestore sau khi đăng nhập.
+name: Dua web len GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:          # chạy tay: tab Actions → workflow này → Run workflow
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Chuan bi thu muc web (bo web/_local va file an)
+        run: |
+          mkdir _site
+          cp -r web/. _site/
+          rm -rf _site/_local
+          find _site -mindepth 1 -name '.*' -prune -exec rm -rf {} +
+
+      # Chặn nhầm đưa bản sao câu hỏi lên mạng: file lớn nhất của web hiện ~120 KB,
+      # còn ngân hàng câu hỏi / file index.html bản cũ đều vài MB.
+      - name: Kiem tra khong co ban sao cau hoi
+        run: |
+          big=$(find _site -type f -size +1M)
+          if [ -n "$big" ]; then
+            echo "::error::Có file trên 1 MB trong web/ — có thể là bản sao câu hỏi, không đưa lên: $big"
+            exit 1
+          fi
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

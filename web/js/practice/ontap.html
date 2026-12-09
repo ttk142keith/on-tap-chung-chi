@@ -1,0 +1,176 @@
+<!-- Khung phần luyện đề / thi thử / lý thuyết (bản cũ, dòng 694–868 của index.html build 2026-11-18). js/practice.js nạp vào #practice; js/practice/ontap.js vẽ nội dung. -->
+<div class="stripe" id="homeStripe"></div>
+  <section id="programs">
+    <h2 class="sec">Chọn kỳ thi cần ôn</h2>
+    <div class="progwrap" id="progGrid"></div>
+    <!-- công cụ phụ gom vào 1 mục gập lại, để màn chọn kỳ thi chỉ còn việc chính -->
+    <details class="data-box" id="dataBox">
+      <summary><b>⚙️ Dữ liệu &amp; góp ý</b><span class="sub" id="dataBoxSub">Tiến độ tự đồng bộ theo tài khoản · sao lưu · góp ý đáp án</span></summary>
+      <div class="db-in">
+        <div class="card">
+          <h3 style="margin:0 0 8px">💾 Tiến độ &amp; sao lưu</h3>
+          <p style="font-size:13.5px;color:var(--muted);margin:0 0 8px">Tiến độ học (lịch sử thi, thống kê, đánh dấu…) <b>tự lưu theo tài khoản</b>: đăng nhập trên máy khác là học tiếp được.</p>
+          <div class="sync-row"><span id="syncStatus" class="sync-st" aria-live="polite"></span><button type="button" class="btn-mini" id="syncNow">🔄 Đồng bộ ngay</button></div>
+          <p style="font-size:13.5px;color:var(--muted);margin:12px 0">Chuyển tiến độ từ <b>bản cũ</b> (file tải về / OneDrive): ở bản cũ bấm “Xuất tiến độ ra file”, rồi ở đây bấm “Nhập tiến độ từ file”. Xuất file cũng dùng để tự sao lưu.</p>
+          <div class="io-row">
+            <button type="button" class="btn btn-pri" id="exportBtn">⬇️ Xuất tiến độ ra file</button>
+            <button type="button" class="btn btn-sec" id="importBtn">⬆️ Nhập tiến độ từ file</button>
+            <input type="file" id="importFile" accept=".json,application/json" style="display:none">
+          </div>
+          <div class="danger-zone">
+            <p>Xóa sạch lịch sử thi, thống kê, đánh dấu của <b>mọi môn</b> trong tài khoản này (trên mọi máy). Nên xuất file trước khi xóa.</p>
+            <button type="button" class="btn btn-danger" id="resetAllBtn">🗑️ Xóa toàn bộ tiến độ</button>
+          </div>
+        </div>
+        <div class="card" id="fbCard"></div>
+        <div class="card" id="ovCard" style="display:none"></div>
+      </div>
+    </details>
+  </section>
+  <section id="home" style="display:none">
+    <div class="crumb" id="homeCrumb"></div>
+    <div id="disc" class="disclaimer" style="display:none">
+      <span>⚠️</span>
+
+      <div class="disc-short">⚠️ Đáp án cần đối chiếu tài liệu/giảng viên — nhãn <span class="badge b-green">Đáp án gốc</span> là đáp án chính thức. <button class="linkbtn" type="button" onclick="discToggle(false)">Xem chi tiết</button></div>
+      <button class="disc-ok" type="button" onclick="discToggle(true)">Đã hiểu</button>
+    </div>
+    <h2 class="sec">Chọn môn học</h2>
+    <div class="subgrid" id="subGrid"></div>
+  </section>
+
+  <!-- ========== SUBJECT VIEW ========== -->
+  <section id="subject" style="display:none">
+    <div class="subj-head">
+      <button type="button" class="backbtn" style="margin:0" onclick="goUp(closeSubject,1)">← Chọn môn khác</button>
+      <h2 id="subjTitle"></h2>
+    </div>
+    <div class="stripe" id="stripe" style="margin:0 0 6px"></div>
+    <div id="aiBankNote"></div>
+
+    <nav class="tabs" id="tabs"></nav>
+
+    <!-- HOC -->
+    <section id="hoc" class="panel show">
+      <h2 class="sec" id="hocTitle">Học tập khái niệm</h2>
+      <div id="chapList"></div>
+    </section>
+
+    <!-- LUYEN -->
+    <section id="luyen" class="panel">
+      <div class="luyen-head">
+        <h2 class="sec">Luyện đề theo chủ đề</h2>
+        <div class="seg" role="group" aria-label="Cách xem câu hỏi">
+          <button type="button" data-view="list" aria-pressed="true" onclick="oneSetMode(false)">☰ Danh sách</button>
+          <button type="button" data-view="one" aria-pressed="false" onclick="oneSetMode(true)">▣ Từng câu</button>
+        </div>
+      </div>
+      <div id="resumeBanner"></div>
+      <div id="weakFocusBar"></div>
+      <div class="controls luyen-flt" id="luyenFlt">
+        <button class="btn btn-ghost flt-toggle" id="fltToggle" type="button" aria-expanded="false" aria-controls="luyenFlt">⚙️ Bộ lọc<span class="flt-n" id="fltN"></span></button>
+        <select id="fTopic"></select>
+        <select id="fConf">
+          <option value="">Mọi độ tin cậy</option>
+          <option value="high">Tin cậy cao</option>
+          <option value="medium">Trung bình</option>
+          <option value="low">Cần kiểm tra</option>
+        </select>
+        <input type="text" id="fSearch" placeholder="🔍 Tìm từ khoá…" title="Tìm trong câu hỏi và phương án">
+        <label style="display:flex;gap:6px;align-items:center;background:var(--vds-surface);color:var(--ink);border:1px solid var(--vds-border);border-radius:var(--vds-radius-6);padding:8px 12px;font-size:13px">
+          <input type="checkbox" id="fBookmark"> ★ Đã đánh dấu
+        </label>
+        <span class="count-pill" id="luyenCount"></span>
+      </div>
+      <div class="controls luyen-act">
+        <button type="button" class="btn btn-sec" id="revealAll">Hiện tất cả đáp án</button>
+        <button type="button" class="btn btn-ghost" id="hideAll">Ẩn đáp án</button>
+      </div>
+      <div id="qList"></div>
+      <div id="moreWrap" style="text-align:center"><button type="button" class="btn btn-sec" id="moreBtn">Xem thêm câu hỏi</button></div>
+    </section>
+
+    <!-- THI -->
+    <section id="thi" class="panel">
+      <div id="examResumeBar"></div>
+      <div class="card exam-hero" id="examIntro">
+        <h2>🎯 Thi thử</h2>
+        <p>Đề được rút ngẫu nhiên phân bổ đều theo chủ đề. Làm xong bấm "Nộp bài" để chấm điểm và xem lại từng câu.</p>
+        <div class="setting-row">
+          <label>Số câu <input type="number" id="exNum" value="50" min="5" max="200" style="width:70px"></label>
+          <label>Ngưỡng đạt (%) <input type="number" id="exPass" value="70" min="1" max="100" style="width:70px"></label>
+          <label>Phút <input type="number" id="exMin" value="60" min="5" max="240" style="width:70px"></label>
+          <label><input type="checkbox" id="exTimer" checked> Bấm giờ</label>
+        </div>
+        <button type="button" class="btn btn-pri" id="startExam" style="padding:13px 34px;font-size:16px">Bắt đầu thi</button>
+        <div style="font-size:12.5px;color:var(--muted);margin-top:12px">Trong lúc thi: chọn <b>▣ Từng câu</b> hoặc <b>☰ Danh sách</b>; bấm <b>Chưa làm / Đã làm / Cần xem lại</b> để mở bảng tóm tắt và chạy tới câu cần làm. Câu chưa chắc thì bấm <b>🚩</b> để quay lại sau.</div>
+      </div>
+      <div id="examRun" style="display:none"></div>
+      <div id="examResult" style="display:none"></div>
+    </section>
+
+    <!-- MOC SO -->
+    <section id="mocso" class="panel">
+      <h2 class="sec">Mốc số cần nhớ</h2>
+      <div class="disclaimer" style="background:var(--vds-info-bg);border-color:var(--vds-secondary-blue);color:var(--vds-blue-text)">
+        <span>💡</span><div>Đề CCHN hỏi rất nhiều về ngưỡng số và mốc thời hạn. Bấm vào con số để <b>hiện/ẩn</b>; bấm <b>Ẩn tất cả</b> rồi tự nhớ trước khi mở ra. Ô viền đỏ là <b>con số hay bị nhầm</b> trong tài liệu truyền tay.</div>
+      </div>
+      <div class="mk-tools">
+        <button type="button" class="btn btn-sec" id="mkMaskBtn">🙈 Ẩn tất cả</button>
+        <button type="button" class="btn btn-ghost" id="mkRevealBtn">👁️ Hiện tất cả</button>
+        <button type="button" class="btn btn-ghost" id="mkResetBtn">↺ Xóa đánh dấu đã thuộc</button>
+        <label class="mk-todo"><input type="checkbox" id="mkTodo" onchange="mkTodoToggle(this.checked)"> Chỉ mốc chưa thuộc</label>
+        <span class="count-pill" id="mkCount"></span>
+      </div>
+      <div id="mkWrap"></div>
+    </section>
+
+    <!-- CONG THUC -->
+    <section id="congthuc" class="panel">
+      <h2 class="sec">Công thức cần thuộc</h2>
+      <div class="disclaimer">
+        <span>⚠️</span><div><b>Phòng thi KHÔNG phát tờ công thức.</b> Bài tập chiếm khoảng 50–60% đề Chuyên môn, nên phần này cần học thuộc. Chú ý <b>làm tròn theo bước giá</b> của từng sàn khi tính giá trần/sàn.</div>
+      </div>
+      <div class="mk-tools">
+        <input type="text" id="fxFind" placeholder="Tìm công thức…" style="flex:1;min-width:200px;padding:9px 12px;border:1px solid var(--vds-border);border-radius:var(--vds-radius-6);background:var(--vds-input-bg);color:var(--ink);font-family:inherit;font-size:13.5px">
+        <span class="count-pill" id="fxCount"></span>
+      </div>
+      <div id="fxWrap"></div>
+    </section>
+
+    <!-- REVIEW DE THI -->
+    <section id="reviewde" class="panel">
+      <h2 class="sec">Review đề thi thật</h2>
+      <div id="rvWrap"></div>
+    </section>
+
+    <!-- TIENDO -->
+    <section id="tiendo" class="panel">
+      <h2 class="sec">Tiến độ môn học</h2>
+      <div class="statgrid" id="statGrid"></div>
+      <div class="card"><h3 style="margin:0 0 10px">📜 Lịch sử thi thử</h3><div id="histWrap"></div></div>
+      <div class="card"><div class="weak-head"><h3 style="margin:0">❗ Câu hay sai nhất</h3><button type="button" class="btn btn-pri" id="weakRedoBtn" style="display:none" onclick="startWeakReview()">🔄 Luyện lại các câu này</button></div><div id="weakWrap"></div></div>
+      <div class="controls">
+        <button type="button" class="btn btn-ghost" id="resetBtn">🗑️ Xóa tiến độ môn này</button>
+      </div>
+    </section>
+  </section>
+<div id="modalHost"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<!-- chế độ "Từng câu" (tab Luyện đề): thanh Trước/Sau cố định ở đáy màn hình.
+     Đặt ngoài .panel vì .panel có hiệu ứng transform -> position:fixed bên trong sẽ bám theo panel, không bám màn hình. -->
+<div class="one-bar" id="oneBar">
+  <div class="ob-in">
+    <button class="btn btn-ghost" id="onePrev" type="button" onclick="oneStep(-1)">← Trước</button>
+    <span class="ob-n" id="oneN" aria-live="polite"></span>
+    <button class="btn btn-pri" id="oneNext" type="button" onclick="oneStep(1)">Sau →</button>
+  </div>
+</div>
+<!-- chế độ "Từng câu" khi THI THỬ: Trước / Câu x/y (mở bảng tóm tắt) / Sau — câu cuối thì nút Sau thành Nộp bài -->
+<div class="ex-ob" id="exOneBar">
+  <div class="ob-in">
+    <button class="btn btn-ghost" id="exPrev" type="button" onclick="exStep(-1)">← Trước</button>
+    <button class="ob-nav" id="exOneN" type="button" aria-haspopup="dialog" onclick="openExamNav()"></button>
+    <button class="btn btn-pri" id="exNext" type="button" onclick="exNext()">Sau →</button>
+  </div>
+</div>

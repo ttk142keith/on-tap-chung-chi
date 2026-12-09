@@ -1,0 +1,177 @@
+rules_version = '2';
+
+// AllTest Online — luật bảo mật Firestore (xem DAC-TA.md mục 2–4).
+// Nguyên tắc: mặc định CHẶN HẾT; chỉ mở đúng những gì bảng quyền cho phép.
+// Bị chặn / hết hạn / chưa duyệt: Firebase Auth vẫn cấp phiên (gói Spark không tắt được tài khoản bằng code),
+// nhưng mọi lần đọc nội dung đều bị chặn ở đây; app tự đăng xuất tài khoản bị chặn.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ================= Hàm dùng chung =================
+    function signedIn() { return request.auth != null; }
+    function isSelf(uid) { return signedIn() && request.auth.uid == uid; }
+    function myPath() { return /databases/$(database)/documents/users/$(request.auth.uid); }
+    function hasProfile() { return signedIn() && exists(myPath()); }
+    function me() { return get(myPath()).data; }   // gọi nhiều lần trong 1 request chỉ tính 1 lượt đọc
+
+    // Admin / QTV đang hoạt động — hai vai trò này không bị áp hạn dùng
+    function isAdmin() { return hasProfile() && me().role == 'admin' && me().status == 'active'; }
+    function isStaff() { return hasProfile() && me().role in ['admin', 'qtv'] && me().status == 'active'; }
+
+    // Được dùng nội dung: staff, hoặc tài khoản active còn hạn
+    function isActive() {
+      return isStaff() || (hasProfile() && me().status == 'active'
+        && (me().get('expiresAt', null) == null || me().expiresAt > request.time));
+    }
+
+    // Kỳ thi được mở cho tài khoản: danh sách trống = mở tất cả.
+    // list = các kỳ thi dùng một phần dữ liệu (trống = phần chung, ai đang hoạt động cũng đọc được)
+    function programsOk(list) {
+      return isStaff() || list.size() == 0
+        || me().get('programs', []).size() == 0
+        || list.hasAny(me().get('programs', []));
+    }
+
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function stampOk(f) { return !(f in changed()) || request.resource.data[f] == request.time; }
+
+    // Form khai báo (DAC-TA mục 1)
+    function validDecl(d) {
+      return d.name is string && d.name.size() >= 2 && d.name.size() <= 80
+        && d.phone is string && d.phone.matches('[0-9+ .()-]{8,20}')
+        && d.org is string && d.org.size() <= 150          // đơn vị: để trống được (học ở đơn vị khác / chưa đi làm)
+        && d.exams is list && d.exams.size() >= 1 && d.exams.hasOnly(['cccm', 'cchn', 'cchnqlq'])
+        && d.examDate is string && d.examDate.matches('([0-9]{4}-[0-9]{2}-[0-9]{2})?')
+        && d.referrer is string && d.referrer.size() <= 80;
+    }
+
+    // Giá trị hợp lệ khi admin ghi hồ sơ
+    function validAccount(d) {
+      return d.role in ['user', 'qtv', 'admin']
+        && d.status in ['pending', 'active', 'rejected', 'locked']
+        && d.email is string
+        && (d.get('expiresAt', null) == null || d.expiresAt is timestamp)
+        && d.get('programs', []) is list;
+    }
+
+    // ================= Tài khoản =================
+    match /users/{uid} {
+      allow get: if isSelf(uid) || isAdmin() || (isStaff() && resource.data.status == 'pending');
+      allow list: if isAdmin() || (isStaff() && resource.data.status == 'pending');
+
+      // (1) Tự tạo hồ sơ khi gửi khai báo: luôn là user / pending, email phải đã xác minh
+      allow create: if isSelf(uid)
+        && request.auth.token.email_verified == true
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'provider', 'name', 'phone', 'org',
+             'exams', 'examDate', 'referrer', 'role', 'status', 'createdAt', 'updatedAt', 'submittedAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.provider in ['google', 'password']
+        && request.resource.data.role == 'user'
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.submittedAt == request.time
+        && validDecl(request.resource.data);
+
+      // (2) Admin tạo tài khoản cho người khác — hoạt động ngay
+      allow create: if isAdmin() && request.resource.data.uid == uid && validAccount(request.resource.data);
+
+      // (3) Chủ tài khoản: sửa khai báo, gửi lại sau khi bị từ chối, cập nhật lần vào gần nhất / tóm tắt tiến độ.
+      //     Không tự đổi được vai trò, hạn dùng, kỳ thi được mở, người duyệt… Bị chặn thì không sửa được gì.
+      allow update: if isSelf(uid)
+        && resource.data.status != 'locked'
+        && changed().hasOnly(['name', 'phone', 'org', 'exams', 'examDate', 'referrer',
+             'updatedAt', 'submittedAt', 'status', 'lastActiveAt', 'summary'])
+        && (!changed().hasAny(['name', 'phone', 'org', 'exams', 'examDate', 'referrer'])
+            || validDecl(request.resource.data))
+        && (request.resource.data.status == resource.data.status
+            || (resource.data.status == 'rejected' && request.resource.data.status == 'pending'))
+        && stampOk('updatedAt') && stampOk('submittedAt') && stampOk('lastActiveAt');
+
+      // (4) QTV / admin: duyệt hoặc từ chối hồ sơ đang chờ
+      allow update: if isStaff() && resource.data.status == 'pending'
+        && changed().hasOnly(['status', 'approvedBy', 'approvedByName', 'approvedAt',
+             'rejectReason', 'rejectedBy', 'rejectedByName', 'rejectedAt', 'updatedAt'])
+        && ((request.resource.data.status == 'active'
+              && request.resource.data.approvedBy == request.auth.uid)
+            || (request.resource.data.status == 'rejected'
+              && request.resource.data.rejectedBy == request.auth.uid
+              && request.resource.data.rejectReason is string
+              && request.resource.data.rejectReason.size() > 0));
+
+      // (5) Admin: toàn quyền, trừ tự đổi vai trò / trạng thái của chính mình (tránh tự khoá mình)
+      allow update: if isAdmin() && validAccount(request.resource.data)
+        && (!isSelf(uid) || !changed().hasAny(['role', 'status']));
+
+      // Xoá tài khoản: chỉ admin, không tự xoá mình (dữ liệu con xoá trước, xem backend-firebase.js deleteUser)
+      allow delete: if isAdmin() && !isSelf(uid);
+
+      // Tiến độ theo môn
+      match /progress/{sid} {
+        allow read: if (isSelf(uid) && isActive()) || isAdmin();
+        allow write: if isSelf(uid) && isActive();
+        allow delete: if isAdmin();
+      }
+    }
+
+    // ================= Nội dung =================
+    // Ngân hàng câu hỏi chia thành nhiều phần (web/js/bank-format.js); mục lục ở bankMeta/index
+    match /bank/{chunkId} {
+      allow read: if isActive() && programsOk(resource.data.get('programs', []));
+      allow write: if isStaff();
+    }
+    match /bankMeta/{docId} {
+      allow read: if isActive();
+      allow write: if isStaff();
+    }
+    match /bankHistory/{id} {            // chỉ thêm, không sửa / xoá
+      allow read: if isAdmin();
+      allow create: if isStaff() && request.resource.data.by == request.auth.uid;
+    }
+
+    // ================= Thống kê =================
+    match /activity/{id} {               // id = <uid>_<yyyymmdd>
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create, update: if isActive()
+        && id.matches(request.auth.uid + '_[0-9]{8}')
+        && request.resource.data.uid == request.auth.uid;
+      allow delete: if isAdmin();          // khi xoá tài khoản
+    }
+    match /exams/{id} {                  // id = <uid>_<môn>_<lúc bắt đầu> (web/js/progress-sync.js)
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isActive() && request.resource.data.uid == request.auth.uid;
+      // gửi lại cùng bài thi (lần trước đã ghi nhưng máy không nhận được phản hồi) — chỉ bài của chính mình
+      allow update: if isActive() && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == request.auth.uid;
+      allow delete: if isAdmin();          // khi xoá tài khoản
+    }
+    match /qstats/{sid} {
+      allow read: if isAdmin();
+      allow create, update: if isActive();
+    }
+
+    // ================= Góp ý =================
+    match /suggestions/{id} {
+      allow read: if isStaff() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isActive()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'new';
+      allow update: if isStaff();
+    }
+
+    // ================= Nhật ký thao tác (chỉ thêm) =================
+    match /auditLog/{id} {
+      allow read: if isAdmin();
+      allow create: if isStaff()
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.at == request.time;
+    }
+
+    // ================= Cấu hình chung =================
+    match /config/{docId} {
+      allow read: if isActive();
+      allow write: if isAdmin();
+    }
+  }
+}
