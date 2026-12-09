@@ -22,8 +22,6 @@ let be = null, user = null, profile = null, unsubProfile = null, unsubPending = 
 const ui = { editing: false, appShown: false, lastHtml: '', justSent: false, loginNotice: '', kicking: false };
 const bank = { seq: 0, key: '' };
 
-/* dòng nhỏ phía trên tiêu đề của thẻ (design system: .eyebrow); tên app nằm ở thanh đầu trang */
-const BRAND = '<div class="brand eyebrow">CCCM &amp; CCHN <span>/</span> Bản online</div>';
 const G_LOGO = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
 
 paintThemeButtons();
@@ -35,7 +33,7 @@ async function boot() {
     be = await loadBackend();
   } catch (e) {
     console.error(e);
-    return showGate(`${BRAND}<h2>Không tải được thư viện đăng nhập</h2>
+    return showGate(`<h2>Không tải được thư viện đăng nhập</h2>
       <p class="lead">Kiểm tra kết nối mạng rồi tải lại trang.</p>
       <div class="actions"><button class="btn btn-pri" type="button" onclick="location.reload()">Tải lại</button></div>`);
   }
@@ -83,7 +81,7 @@ async function boot() {
 
 function onProfileError(err) {
   console.error(err);
-  showGate(`${BRAND}<div class="status-ico">${ic('risk')}</div><h2>Không đọc được hồ sơ tài khoản</h2>
+  showGate(`<div class="status-ico">${ic('risk')}</div><h2>Không đọc được hồ sơ tài khoản</h2>
     <p class="lead">${esc(errMsg(err))}</p>
     ${err && err.code === 'permission-denied' ? '<div class="note note-warn">Người quản trị: kiểm tra đã đăng luật <code>firestore.rules</code> lên Firebase chưa.</div>' : ''}
     <div class="actions"><button class="btn btn-pri" type="button" onclick="location.reload()">Thử lại</button>
@@ -132,13 +130,11 @@ function step(s) {
   if (be) be.track('gate_step', { step: s });
 }
 const track = (name, params) => { if (be) be.track(name, params); };
-const GA_NOTE = 'Ứng dụng dùng Google Analytics để thống kê lượt truy cập ẩn danh — không gửi họ tên, email hay số điện thoại.';
 
 /* ======================= khung chung ======================= */
 function showGate(html, { wide = false, powered = false } = {}) {
   const full = `<div class="gate-card${wide ? ' wide' : ''}">${html}</div>
     <div class="gate-foot">Chỉ dành cho người dùng đã được duyệt.
-    ${be && be.analyticsOn ? `<br><span class="ga-note">${GA_NOTE}</span>` : ''}
     ${powered ? '<div class="powered">Powered by <b>TTK</b></div>' : ''}</div>`;   // "Powered by" chỉ ở trang đăng nhập
   appEl.hidden = true; gate.hidden = false;
   if (full === ui.lastHtml && gate.firstElementChild) return false;   // không vẽ lại khi không có gì đổi
@@ -181,7 +177,7 @@ async function doLogout() {
 
 /* ======================= chưa cấu hình ======================= */
 function renderSetup() {
-  showGate(`${BRAND}<div class="status-ico">${ic('risk')}</div><h2>Chưa kết nối Firebase</h2>
+  showGate(`<div class="status-ico">${ic('risk')}</div><h2>Chưa kết nối Firebase</h2>
     <p class="lead">Ứng dụng chưa có cấu hình Firebase nên chưa đăng nhập được.</p>
     <div class="note note-info">Người quản trị: dán cấu hình vào <code>web/js/firebase-config.js</code> — xem <b>HUONG-DAN-TRIEN-KHAI.md</b>.</div>
     ${isLocalHost() ? '<div class="actions"><a class="btn btn-sec" href="?demo=1">🧪 Xem thử bằng dữ liệu giả lập</a></div>' : ''}`);
@@ -204,7 +200,7 @@ function renderLogin(view = 'login', opts = {}) {
   if (view === 'register') return renderRegister(opts);
   if (view === 'forgot') return renderForgot(opts);
   const inApp = isInAppBrowser();
-  showGate(`${BRAND}
+  showGate(`
     <h2>Đăng nhập</h2>
     <p class="lead">Dùng tài khoản Google hoặc email đã đăng ký.</p>
     ${opts.notice || ''}
@@ -251,7 +247,7 @@ function renderLogin(view = 'login', opts = {}) {
 }
 
 function renderRegister(opts = {}) {
-  showGate(`${BRAND}
+  showGate(`
     <h2>Đăng ký bằng email</h2>
     <p class="lead">Dùng email thật bạn đang dùng — link xác minh sẽ được gửi tới email này.</p>
     <form id="regForm" novalidate>
@@ -284,7 +280,7 @@ function renderRegister(opts = {}) {
 }
 
 function renderForgot(opts = {}) {
-  showGate(`${BRAND}
+  showGate(`
     <h2>Quên mật khẩu</h2>
     <p class="lead">Nhập email đã đăng ký — chúng tôi gửi link để bạn đặt mật khẩu mới.</p>
     <form id="fgForm" novalidate>
@@ -318,7 +314,7 @@ function renderForgot(opts = {}) {
 let resendAt = 0;
 function renderVerify() {
   const demo = be.mode === 'demo';
-  showGate(`<div class="gate-top">${BRAND}</div>
+  showGate(`
     <div class="status-ico">${ic('mail')}</div>
     <h2>Xác minh email</h2>
     ${ui.justSent
@@ -380,7 +376,7 @@ function renderDecl(mode) {
       <label for="d_${id}">${label}${req ? ' <span class="req">*</span>' : ''}</label>${input}
       ${hint ? `<div class="hint">${hint}</div>` : ''}<div class="ferr" id="e_${id}"></div></div>`;
   ui.lastHtml = '';   // form luôn vẽ mới
-  showGate(`<div class="gate-top">${BRAND}<button class="btn btn-ghost btn-sm" type="button" data-act="logout">Đăng xuất</button></div>
+  showGate(`<div class="gate-top"><button class="btn btn-ghost btn-sm" type="button" data-act="logout">Đăng xuất</button></div>
     <h2>${title}</h2><p class="lead">${lead}</p>
     ${mode === 'resubmit' && p.rejectReason ? `<div class="reason"><b>Phản hồi của quản trị viên:</b>\n${esc(p.rejectReason)}</div>` : ''}
     <form id="declForm" novalidate>
@@ -454,7 +450,7 @@ function renderWaiting() {
   const p = profile;
   const rejected = p.status === 'rejected';
   const html = rejected
-    ? `<div class="gate-top">${BRAND}</div>
+    ? `
       <div class="status-ico">${ic('review')}</div><h2>Khai báo chưa được duyệt</h2>
       <p class="lead">Quản trị viên đã phản hồi${p.rejectedAt ? ' lúc ' + esc(fmtDateTime(p.rejectedAt)) : ''}:</p>
       <div class="reason">${esc(p.rejectReason || 'Không có lý do cụ thể.')}</div>
@@ -462,7 +458,7 @@ function renderWaiting() {
       ${declSummary(p)}
       <div class="actions"><button class="btn btn-pri" type="button" id="wEdit">Sửa khai báo và gửi lại</button>
         <button class="btn btn-sec" type="button" data-act="logout">Đăng xuất</button></div>`
-    : `<div class="gate-top">${BRAND}</div>
+    : `
       <div class="status-ico">${ic('exam')}</div><h2>Đang chờ duyệt</h2>
       <p class="lead">Khai báo đã được gửi${p.submittedAt ? ' lúc ' + esc(fmtDateTime(p.submittedAt)) : ''}. Quản trị viên sẽ xem và duyệt tài khoản của bạn.</p>
       <div class="note note-info">Trang này tự chuyển vào app ngay khi tài khoản được duyệt — không cần tải lại.</div>
@@ -483,7 +479,7 @@ function renderBlocked(kind) {
     unknown: `<div class="status-ico">${ic('risk')}</div><h2>Trạng thái tài khoản không hợp lệ</h2>
       <p class="lead">Liên hệ quản trị viên để được kiểm tra.</p>`,
   }[kind];
-  showGate(`<div class="gate-top">${BRAND}</div>${body}
+  showGate(`${body}
     <div class="actions"><button class="btn btn-sec" type="button" data-act="logout">Đăng xuất</button></div>`);
 }
 
@@ -584,7 +580,7 @@ function paintBank(s) {
 function renderAppShell() {
   appEl.innerHTML = `<div class="wrap">
     <div class="hero">
-      <div><div class="eyebrow">CCCM · CCHN <span>/</span> Bản online</div>
+      <div>
         <h1>${esc(APP_NAME)}</h1>
         <p>${esc(APP_SUB)}</p></div>
       ${MOTIF}
@@ -594,7 +590,6 @@ function renderAppShell() {
       <section class="card" id="accCard"></section>
       <section class="card lead-card" id="contentSlot" aria-live="polite"></section>
     </main>
-    ${be.analyticsOn ? `<footer class="app-foot">${GA_NOTE}</footer>` : ''}
   </div>`;
   /* menu tài khoản nằm trên thanh đầu trang (index.html), cạnh nút giao diện sáng/tối */
   removeUserMenu();

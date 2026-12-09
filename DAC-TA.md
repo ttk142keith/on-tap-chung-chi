@@ -20,7 +20,7 @@ Chốt với user ngày 03/12/2026. Ký hiệu: ✅ user chốt · 🔸 mặc đ
 - 🔸 Tiến độ cũ: bản online khác địa chỉ web nên không đọc được localStorage cũ → người dùng bấm "Xuất tiến độ" ở bản cũ rồi "Nhập tiến độ" ở bản online.
 - 🔸 Góp ý cũ trong Google Sheet giữ nguyên để tra cứu, không chuyển sang.
 - ✅ Project Firebase: `securities-certificate` → địa chỉ web sau khi deploy: `securities-certificate.web.app`.
-- ✅ Bật Google Analytics (`G-C2XE81FHRD`): chỉ thống kê ẩn danh (lượt vào, bước của cổng đăng nhập, cách đăng nhập) — không gửi họ tên, email, SĐT; không ghi khi chạy trên localhost; có dòng thông báo ở chân trang. 🔸 Câu chữ thông báo nên nhờ pháp chế công ty xem lại (Nghị định 13/2023).
+- ✅ Bật Google Analytics (`G-C2XE81FHRD`): chỉ thống kê ẩn danh (lượt vào, bước của cổng đăng nhập, cách đăng nhập) — không gửi họ tên, email, SĐT; không ghi khi chạy trên localhost. Dòng thông báo Analytics ở chân trang đã bỏ theo yêu cầu (09/12). 🔸 Nên hỏi pháp chế công ty có cần thông báo ở chỗ khác không (Nghị định 13/2023).
 - ❓ Email tài khoản admin chính · cài Node.js để triển khai.
 
 ## 2. Bảng quyền
